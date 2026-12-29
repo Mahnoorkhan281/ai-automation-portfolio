@@ -1,0 +1,1188 @@
+{
+  "name": "ClientFlow - Customer Management System (Template)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clientflow-leads",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -544,
+        -320
+      ],
+      "id": "bffac18c-899c-48f6-abf5-de24ea997345",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $input.first().json.body;\n\nconst requiredFields = [\n  \"name\",\n  \"email\",\n  \"business\",\n  \"service\",\n  \"message\",\n  \"budget\"\n];\n\nconst missingFields = requiredFields.filter(\n  field => !lead[field] || !String(lead[field]).trim()\n);\n\nif (missingFields.length > 0) {\n  throw new Error(\n    \"Missing required fields: \" + missingFields.join(\", \")\n  );\n}\n\nreturn [{\n  json: {\n    ...lead,\n    name: lead.name.trim(),\n    email: lead.email.trim().toLowerCase(),\n    status: \"New\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        -320
+      ],
+      "id": "2cb08782-680a-4198-9599-bab9fc0bacde",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "910bc91a-c5fb-4c84-9a02-c7caccf10ecf",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -272,
+        -320
+      ],
+      "id": "4732f3f7-759f-4fda-9b9f-2d2b926dc3d0",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $input.first().json;\n\nreturn [\n  {\n    json: {\n      ...lead,\n      lead_summary: `Customer: ${lead.name}\nBusiness: ${lead.business}\nService needed: ${lead.service}\nBudget: ${lead.budget}\nCustomer inquiry: ${lead.message}`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -480
+      ],
+      "id": "c1e5ce02-8802-44be-98fc-4efada15603f",
+      "name": "Code in JavaScript1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a customer qualification specialist.\n\nAnalyze this customer inquiry:\n\n{{ $json.lead_summary }}\n\nClassify the customer using these strict rules:\n\nHOT:\n- The customer clearly intends to purchase soon.\n- They have specific requirements.\n- They have a realistic budget.\n- They indicate urgency or readiness to proceed.\n\nWARM:\n- The customer has genuine interest.\n- They have a stated need or project.\n- However, their requirements, budget, timeline, or purchasing readiness need clarification.\n\nCOLD:\n- The customer has weak or vague interest.\n- No clear project or genuine buying intention.\n- Unrealistic expectations with no willingness to discuss alternatives.\n\nIMPORTANT:\n- A customer stating a budget does NOT automatically make them HOT.\n- A customer requesting a service does NOT automatically make them HOT.\n- When purchasing readiness is unclear, classify as WARM.\n- Do not invent information that the customer has not provided.\n\nReturn ONLY valid JSON. Do not use Markdown or code fences.\n\n{\n  \"lead_temperature\": \"HOT, WARM, or COLD\",\n  \"buying_intent\": \"High, Medium, or Low\",\n  \"reason\": \"Brief explanation\",\n  \"recommended_action\": \"What the business should do next\"\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -96,
+        -480
+      ],
+      "id": "e5826812-3182-4d68-936b-c0d5ef8e5ce4",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-oss-20b",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-oss-20b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        -352
+      ],
+      "id": "a9224758-242b-4952-b36a-71e22c5f105c",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.text;\n\nconst cleaned = raw\n  .replace(/```json/gi, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nconst aiResult = JSON.parse(cleaned);\n\nconst originalLead = $(\"Code in JavaScript1\").first().json;\n\nconst trimmedLead = Object.fromEntries(\n  Object.entries(originalLead).map(([key, value]) => [\n    key,\n    typeof value === \"string\" ? value.trim() : value\n  ])\n);\n\nconst trimmedAI = Object.fromEntries(\n  Object.entries(aiResult).map(([key, value]) => [\n    key,\n    typeof value === \"string\" ? value.trim() : value\n  ])\n);\n\nreturn [{\n  json: {\n    ...trimmedLead,\n    ...trimmedAI\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -176
+      ],
+      "id": "cea1a311-ffbb-4281-a832-344eb6b3ac3d",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.lead_temperature }}",
+                    "rightValue": "HOT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "03a62e78-efb6-47a9-a05b-d9631c85b3d2"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1ebd2363-b97d-42e1-9915-82719adc74ef",
+                    "leftValue": "={{ $json.lead_temperature }}",
+                    "rightValue": "WARM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5719da7b-e2a7-4c28-b2a6-43fc33e17b83",
+                    "leftValue": "={{ $json.lead_temperature }}",
+                    "rightValue": "COLD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": "=",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        -544
+      ],
+      "id": "e2cf8d68-6814-4c6a-a2ad-b5b9feb208a3",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}  ",
+            "email": "={{ $json.email }} ",
+            "business": "={{ $json.business }}  ",
+            "service": "={{ $json.service }}",
+            "message": "={{ $json.message }}  ",
+            "budget": "={{ $json.budget }} ",
+            "status": "={{ $json.status }}  ",
+            "lead_summary": "={{ $json.lead_summary }} ",
+            "lead_temperature": "={{ $json.lead_temperature }} ",
+            "buying_intent": "={{ $json.buying_intent }} ",
+            "reason": "={{ $json.reason }}",
+            "recommended_action": "={{ $json.recommended_action }}  "
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "business",
+              "displayName": "business",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_summary",
+              "displayName": "lead_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_temperature",
+              "displayName": "lead_temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "buying_intent",
+              "displayName": "buying_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        -528
+      ],
+      "id": "90788213-e8d6-4f86-90b9-9d1f7de31170",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional customer support representative.\n\nWrite a personalized, friendly, and professional email reply to this potential customer.\n\nCustomer name: {{ $(\"Code in JavaScript2\").first().json.name }}\nBusiness: {{ $(\"Code in JavaScript2\").first().json.business }}\nService requested: {{ $(\"Code in JavaScript2\").first().json.service }}\nBudget: {{ $(\"Code in JavaScript2\").first().json.budget }}\nCustomer inquiry: {{ $(\"Code in JavaScript2\").first().json.message }}\n\nThe lead has been classified as:\n{{ $(\"Code in JavaScript2\").first().json.lead_temperature }}\n\nRecommended action:\n{{ $(\"Code in JavaScript2\").first().json.recommended_action }}\n\nWrite an email that:\n- Addresses the customer by name.\n- Acknowledges their specific requirements.\n- Sounds natural and human.\n- Encourages the customer to discuss their project further.\n- Does not invent prices, promises, or delivery dates.\n\nReturn only the email subject and body.\nUse this sign-off:\nBest regards,\nClientFlow Team\n\nDo not include placeholders, brackets, or invented contact details.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        608,
+        -416
+      ],
+      "id": "07723ff4-0aa3-42a6-8944-95439c55db20",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openai/gpt-oss-20b",
+          "mode": "list",
+          "cachedResultName": "openai/gpt-oss-20b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        -640
+      ],
+      "id": "52569b3b-daae-413d-bd84-22568034a49d",
+      "name": "OpenAI Chat Model1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json.text.trim();\n\nconst subjectMatch = response.match(/^Subject:\\s*(.+)$/im);\n\nif (!subjectMatch) {\n  throw new Error(\"Could not find email subject.\");\n}\n\nconst subject = subjectMatch[1].trim();\n\nconst body = response\n  .slice(subjectMatch.index + subjectMatch[0].length)\n  .trim();\n\nif (!body) {\n  throw new Error(\"Email body is empty.\");\n}\n\nconst lead = $(\"Code in JavaScript2\").first().json;\n\nreturn [{\n  json: {\n    ...lead,\n    email_subject: subject,\n    email_body: body\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -640
+      ],
+      "id": "a8c38421-2dfd-41ad-b316-0ce6035500ac",
+      "name": "Extract Emails Node"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Code in JavaScript2\").first().json.email }}",
+        "subject": "=Re: Following up on your website project",
+        "emailType": "text",
+        "message": "=Hi {{ $(\"Code in JavaScript2\").first().json.name }},\n\nI just wanted to follow up on my previous email about your project.\n\nI'd be happy to answer any questions or discuss the requirements in more detail.\n\nPlease let me know if you'd like to move forward.\n\nBest regards,\nClientFlow Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        912,
+        -640
+      ],
+      "id": "c4d37f85-80b1-457d-815b-4cdcc3caaec7",
+      "name": "Send a message"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "business",
+              "displayName": "business",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_summary",
+              "displayName": "lead_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_temperature",
+              "displayName": "lead_temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "buying_intent",
+              "displayName": "buying_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        256,
+        -736
+      ],
+      "id": "2225c903-6ef3-4db2-8d16-3176fdec7945",
+      "name": "Append row in sheet1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "business",
+              "displayName": "business",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_summary",
+              "displayName": "lead_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_temperature",
+              "displayName": "lead_temperature",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "buying_intent",
+              "displayName": "buying_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        -112
+      ],
+      "id": "3c2a0029-bcd0-4afe-9343-162a2f4b3564",
+      "name": "Append row in sheet2"
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_BUSINESS_EMAIL@example.com",
+        "subject": "=🔥 New HOT Lead — {{ $json.name }}",
+        "emailType": "text",
+        "message": "=={{\n\"A new HOT lead has arrived!\\n\\n\" +\n\"Customer: \" + $json[\"Name\"] + \"\\n\" +\n\"Email: \" + $json[\"Email\"] + \"\\n\" +\n\"Business: \" + $json[\"Business\"] + \"\\n\" +\n\"Service: \" + $json[\"Service\"] + \"\\n\" +\n\"Budget: \" + $json[\"Budget\"] + \"\\n\\n\" +\n\"Customer inquiry:\\n\" + $json[\"Message\"] + \"\\n\\n\" +\n\"Buying Intent: \" + $json[\"Buying Intent\"] + \"\\n\\n\" +\n\"AI Analysis:\\n\" + $json[\"Reason\"] + \"\\n\\n\" +\n\"Recommended Action:\\n\" + $json[\"Recommended Action\"]\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        -736
+      ],
+      "id": "abc553e4-31b5-4714-9042-457f007c7763",
+      "name": "Send a message1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        -176
+      ],
+      "id": "be81431c-7734-4c8c-b18a-748c6a9a05ab",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "85ae0857-f631-4d78-8f14-4e5f7d78759b",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "8dfa7da4-715b-4eff-a455-91b7741cbf8b",
+              "leftValue": "=",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        192,
+        -352
+      ],
+      "id": "12deea8d-678f-4e1a-996c-af86b6d9f631",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "amount": 2,
+        "unit": "days"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        -640
+      ],
+      "id": "e921ac25-60e9-4e7e-9598-a764f05f6127",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 10,
+        "filters": {
+          "receivedAfter": "={{ $now.minus({ days: 2 }).toISO() }}",
+          "sender": "={{ $(\"Code in JavaScript2\").first().json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        -800
+      ],
+      "id": "99b6e438-238c-4a2a-b672-ddc8b0ddde22",
+      "name": "Get many messages",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "947f9678-893c-46d5-8c07-70d9f5b4de63",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        -800
+      ],
+      "id": "e3795681-2965-45cd-9025-021b427d2ed4",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Code in JavaScript2\").first().json.email }}",
+        "subject": "=Re: {{ $(\"Extract Emails Node\").first().json.email_subject }}",
+        "emailType": "text",
+        "message": "=Hi {{ $(\"Code in JavaScript2\").first().json.name }},  I just wanted to follow up on my previous email about your project.  I'd be happy to answer any questions or discuss the requirements in more detail.  Please let me know if you'd like to move forward.  Best regards, ClientFlow Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        -784
+      ],
+      "id": "027352f2-7222-485d-b9c6-7cb34e12b5bb",
+      "name": "Send a message2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $(\"Code in JavaScript2\").first().json;\n\nreturn [{ json: lead }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -336
+      ],
+      "id": "59b191e7-c591-4bf1-9358-fad09a1d1029",
+      "name": "Code in JavaScript3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Extract Emails Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Emails Node": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "nodeGroups": []
+}
