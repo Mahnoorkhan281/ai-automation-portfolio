@@ -133,6 +133,25 @@ It receives customer inquiries, retrieves order information, analyzes messages u
 
 This is a learning and portfolio project. It uses fictional customer data and is not connected to a real clothing business.
 
+## 6. ClientFlow — AI-Powered Customer Management System
+
+A lead management and follow-up automation workflow built using n8n, Groq AI, Google Sheets, and Gmail.
+
+### Features
+- Receives customer leads through a webhook.
+- Validates submitted lead information.
+- Detects duplicate email addresses.
+- Uses AI to classify leads as HOT, WARM, or COLD.
+- Stores lead information and AI analysis in Google Sheets.
+- Sends email notifications for HOT leads.
+- Sends personalized emails to WARM leads.
+- Schedules follow-ups for leads who do not reply.
+- Records COLD leads for future reference.
+
+**Tools:** n8n, Groq AI, Google Sheets, Gmail, JavaScript, JSON
+
+**Project Status:** First version tested. Reply detection and production deployment require further validation.
+
 ## Author
 
 Mahnoor Khan
