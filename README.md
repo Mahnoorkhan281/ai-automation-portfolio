@@ -152,6 +152,8 @@ A lead management and follow-up automation workflow built using n8n, Groq AI, Go
 
 **Project Status:** First version tested. Reply detection and production deployment require further validation.
 
+[View Workflow JSON](ClientFlow_GitHub_Safe.json)
+
 ## Author
 
 Mahnoor Khan
