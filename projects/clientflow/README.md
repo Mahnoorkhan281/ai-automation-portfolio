@@ -12,6 +12,18 @@ AI-powered customer management automation built with n8n.
 7. **Follow-up:** Checks for customer replies and sends a follow-up when no reply is detected.
 8. **Data Storage:** Saves lead information and AI analysis in Google Sheets.
 
+## Tools & Technologies
+
+- **n8n:** Workflow automation and orchestration.
+- **Groq AI:** AI-powered lead classification.
+- **Google Sheets:** Lead database and duplicate checking.
+- **Gmail:** Email notifications, personalized outreach, and follow-ups.
+- **JavaScript:** Data validation, processing, and transformation.
+- **JSON:** Workflow configuration and data exchange.
+
+## Project Status
+
+Portfolio project — first version tested. Further validation is needed before production deployment.
 ## Workflow Screenshot
 
 ![ClientFlow Full Workflow](screenshots/Screenshot%202026-12-30%20175227.png)
