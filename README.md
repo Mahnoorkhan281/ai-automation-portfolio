@@ -153,7 +153,7 @@ A lead management and follow-up automation workflow built using n8n, Groq AI, Go
 
 - [ClientFlow — AI-Powered Customer Management System](projects/clientflow/README.md)
 
-[View Workflow JSON](ClientFlow_GitHub_Safe.json)
+[View Workflow JSON](https://github.com/Mahnoorkhan281/ai-automation-portfolio/blob/main/ClientFlow_GitHub_Safe%20(1).json)
 
 ## Author
 
