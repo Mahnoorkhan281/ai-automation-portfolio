@@ -20,5 +20,5 @@ AI-powered customer management automation built with n8n.
 
 ## Workflow Files
 
-- [Download ClientFlow Workflow JSON](../../ClientFlow_GitHub_Safe.json)
+- [Download ClientFlow Workflow JSON](../../ClientFlow_GitHub_Safe%20(1).json)
 - [Read Setup Guide](SETUP.md)
