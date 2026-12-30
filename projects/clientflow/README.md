@@ -1,6 +1,16 @@
 # ClientFlow
 
 AI-powered customer management automation built with n8n.
+## How It Works
+
+1. **Lead Submission:** Receives customer details through an n8n webhook.
+2. **Validation:** Checks required fields and validates the email address.
+3. **AI Analysis:** Uses Groq AI to classify leads as HOT, WARM, or COLD.
+4. **Duplicate Detection:** Checks Google Sheets for an existing email address.
+5. **Lead Routing:** Sends each lead through the appropriate workflow branch.
+6. **Email Automation:** Notifies the business about HOT leads and sends personalized emails to WARM leads.
+7. **Follow-up:** Checks for customer replies and sends a follow-up when no reply is detected.
+8. **Data Storage:** Saves lead information and AI analysis in Google Sheets.
 
 ## Workflow Screenshot
 
