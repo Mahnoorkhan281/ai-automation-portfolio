@@ -17,3 +17,8 @@ AI-powered customer management automation built with n8n.
 ## Duplicate Lead Detection
 
 ![Duplicate Detection](screenshots/Screenshot%202026-12-30%20175619.png)
+
+## Workflow Files
+
+- [Download ClientFlow Workflow JSON](../../ClientFlow_GitHub_Safe.json)
+- [Read Setup Guide](SETUP.md)
