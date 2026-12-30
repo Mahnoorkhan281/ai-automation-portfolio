@@ -150,7 +150,8 @@ A lead management and follow-up automation workflow built using n8n, Groq AI, Go
 
 **Tools:** n8n, Groq AI, Google Sheets, Gmail, JavaScript, JSON
 
-**Project Status:** First version tested. Reply detection and production deployment require further validation.
+
+- [ClientFlow — AI-Powered Customer Management System](projects/clientflow/README.md)
 
 [View Workflow JSON](ClientFlow_GitHub_Safe.json)
 
